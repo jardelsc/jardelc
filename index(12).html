@@ -1,0 +1,2012 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Votação Escolar</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #eef4f8;
+      --bg-2: #f8fafc;
+      --card: rgba(255, 255, 255, .96);
+      --text: #172033;
+      --muted: #64748b;
+      --primary: #0f4c5c;
+      --primary2: #0b7285;
+      --primary-dark: #063342;
+      --accent: #f59e0b;
+      --line: #d9e4ec;
+      --soft: #e8f6f8;
+      --ok: #0f766e;
+      --warn: #b45309;
+      --bad: #b91c1c;
+      --shadow: 0 18px 45px rgba(15, 23, 42, .10);
+      --shadow-sm: 0 8px 24px rgba(15, 23, 42, .07);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, "Segoe UI", Arial, Helvetica, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(15, 76, 92, .12), transparent 32rem),
+        linear-gradient(180deg, var(--bg-2), var(--bg));
+      color: var(--text);
+    }
+    .hidden { display: none !important; }
+
+    .login-screen {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 18% 20%, rgba(245, 158, 11, .22), transparent 20rem),
+        radial-gradient(circle at 80% 10%, rgba(34, 211, 238, .18), transparent 24rem),
+        linear-gradient(135deg, #083344, #0f4c5c 55%, #062b3a);
+      position: relative;
+      overflow: hidden;
+    }
+    .login-screen::before,
+    .login-screen::after {
+      content: "";
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .06);
+      filter: blur(1px);
+    }
+    .login-screen::before { left: -80px; bottom: -90px; }
+    .login-screen::after { right: -70px; top: -80px; }
+    .login-card {
+      width: min(460px, 100%);
+      background: rgba(255, 255, 255, .96);
+      border: 1px solid rgba(255, 255, 255, .45);
+      border-radius: 28px;
+      padding: 30px;
+      box-shadow: 0 28px 70px rgba(0,0,0,.26);
+      backdrop-filter: blur(12px);
+      position: relative;
+      z-index: 1;
+    }
+    .login-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .logo-mark {
+      width: 54px;
+      height: 54px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 900;
+      letter-spacing: .5px;
+      background: linear-gradient(135deg, var(--primary), var(--primary2));
+      box-shadow: 0 12px 24px rgba(15, 76, 92, .28);
+    }
+    .login-brand span, .eyebrow {
+      display: inline-block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .login-card h1 {
+      margin: 2px 0 0;
+      color: var(--primary-dark);
+      font-size: 28px;
+      line-height: 1.1;
+    }
+    .login-card p { margin: 0 0 18px; color: var(--muted); line-height: 1.55; }
+    .login-help {
+      margin-top: 15px;
+      padding: 13px 14px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    header {
+      background:
+        radial-gradient(circle at 18% 0%, rgba(245, 158, 11, .24), transparent 19rem),
+        linear-gradient(135deg, var(--primary), #082f49);
+      color: white;
+      padding: 26px 16px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, .18);
+    }
+    .header-content {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 4px 0 7px; font-size: clamp(24px, 4vw, 38px); letter-spacing: -.02em; }
+    header p { margin: 0; opacity: .92; font-size: 15px; line-height: 1.45; }
+    .header-badge {
+      padding: 10px 13px;
+      border: 1px solid rgba(255,255,255,.25);
+      background: rgba(255,255,255,.12);
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      backdrop-filter: blur(8px);
+      white-space: nowrap;
+    }
+    .topbar {
+      background: rgba(255, 255, 255, .93);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(12px);
+    }
+    .topbar strong { color: var(--primary); }
+    main {
+      max-width: 1280px;
+      margin: 24px auto 58px;
+      padding: 0 14px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(217, 228, 236, .85);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .span-12 { grid-column: span 12; }
+    .span-8 { grid-column: span 8; }
+    .span-6 { grid-column: span 6; }
+    .span-4 { grid-column: span 4; }
+    @media (max-width: 900px) { .span-8, .span-6, .span-4 { grid-column: span 12; } }
+
+    h2 {
+      margin: 0 0 14px;
+      color: var(--primary-dark);
+      font-size: 21px;
+      letter-spacing: -.01em;
+    }
+    h3 { margin: 18px 0 9px; font-size: 16px; color: #25344d; }
+    label {
+      display: block;
+      font-weight: 800;
+      margin: 10px 0 6px;
+      font-size: 13px;
+      color: #334155;
+    }
+    input, select, textarea, button {
+      width: 100%;
+      font: inherit;
+      border-radius: 13px;
+    }
+    input, select, textarea {
+      border: 1px solid var(--line);
+      padding: 11px 12px;
+      background: white;
+      color: var(--text);
+      outline: none;
+      transition: border-color .16s, box-shadow .16s, background .16s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: rgba(15, 118, 110, .45);
+      box-shadow: 0 0 0 4px rgba(15, 118, 110, .11);
+    }
+    textarea { min-height: 40px; resize: vertical; }
+    button {
+      border: 0;
+      padding: 12px 13px;
+      cursor: pointer;
+      color: white;
+      background: linear-gradient(135deg, var(--primary), var(--primary2));
+      font-weight: 850;
+      transition: transform .15s, box-shadow .15s, filter .15s;
+      box-shadow: 0 10px 18px rgba(15, 76, 92, .16);
+    }
+    button:hover { transform: translateY(-1px); filter: brightness(1.04); box-shadow: 0 14px 24px rgba(15, 76, 92, .22); }
+    button:active { transform: translateY(0); }
+    button.secondary { background: linear-gradient(135deg, #334155, #475569); }
+    button.light {
+      background: #f8fafc;
+      color: #111827;
+      border: 1px solid var(--line);
+      box-shadow: none;
+    }
+    button.danger { background: linear-gradient(135deg, #b91c1c, #dc2626); }
+    button.mini {
+      width: auto;
+      padding: 7px 10px;
+      font-size: 12px;
+      border-radius: 10px;
+    }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
+    .row > * { flex: 1; min-width: 178px; }
+    .small { color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--soft);
+      color: var(--primary);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 850;
+      margin: 3px 4px 3px 0;
+      border: 1px solid rgba(15, 76, 92, .10);
+    }
+    .notice, .warnbox {
+      padding: 13px 14px;
+      border-radius: 15px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .notice {
+      border: 1px solid rgba(15, 76, 92, .12);
+      border-left: 5px solid var(--primary);
+      background: var(--soft);
+      color: #12343b;
+    }
+    .warnbox {
+      border: 1px solid rgba(180, 83, 9, .14);
+      border-left: 5px solid var(--warn);
+      background: #fff7ed;
+      color: #7c2d12;
+    }
+    table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: 100%;
+      margin-top: 12px;
+      background: white;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 10px;
+      text-align: left;
+      vertical-align: top;
+      font-size: 14px;
+    }
+    th {
+      background: linear-gradient(180deg, #eef8fb, #e6f1f5);
+      color: #12343b;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: .03em;
+    }
+    tbody tr:hover { background: #fbfdff; }
+    td select { min-width: 120px; padding: 8px; font-size: 13px; }
+    td textarea { min-width: 145px; font-size: 13px; }
+    .table-wrap {
+      overflow: auto;
+      max-height: 62vh;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+    }
+    .status { margin-top: 10px; font-weight: 800; color: var(--ok); }
+    .error { color: var(--bad); }
+    .footer-actions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    @media (max-width: 900px) {
+      .footer-actions { grid-template-columns: 1fr; }
+      th, td { font-size: 13px; }
+      .login-card { padding: 24px; border-radius: 22px; }
+      .topbar { position: static; }
+    }
+    .center { text-align: center; }
+    .score {
+      display: inline-block;
+      font-weight: 850;
+      padding: 5px 8px;
+      border-radius: 10px;
+      background: #f1f5f9;
+    }
+    .nota-boa { color: var(--ok); font-weight: 850; }
+    .nota-reg { color: var(--warn); font-weight: 850; }
+    .nota-ruim { color: var(--bad); font-weight: 850; }
+    .saved { color: var(--ok); font-weight: 850; font-size: 12px; }
+    .dash-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .dash-card {
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, #ffffff, #fbfdff);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, .04);
+    }
+    .dash-card .label { color: var(--muted); font-size: 13px; font-weight: 850; }
+    .dash-card .number { font-size: 34px; color: var(--primary); font-weight: 950; margin-top: 5px; letter-spacing: -.04em; }
+    .chart-box {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 18px;
+      padding: 16px;
+      margin-top: 12px;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 190px 1fr 80px;
+      gap: 12px;
+      align-items: center;
+      margin: 12px 0;
+      font-size: 14px;
+    }
+    .bar-track { background: #e5e7eb; height: 24px; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--primary2)); border-radius: 999px; min-width: 0; }
+    .bar-fill.warn { background: linear-gradient(90deg, #b45309, #f59e0b); }
+    .bar-fill.bad { background: linear-gradient(90deg, #b91c1c, #ef4444); }
+    .bar-value { font-weight: 900; text-align: right; color: var(--text); }
+    @media (max-width: 900px) {
+      .dash-grid { grid-template-columns: repeat(2, 1fr); }
+      .bar-row { grid-template-columns: 1fr; gap: 5px; }
+      .bar-value { text-align: left; }
+    }
+    @media (max-width: 520px) { .dash-grid { grid-template-columns: 1fr; } }
+    @media print {
+      .no-print, .topbar, header, #professorDashboard, #adminGestao, #adminProfessores, #adminCriterios { display: none !important; }
+      body { background: white; }
+      main { margin: 0; max-width: none; }
+      .card { box-shadow: none; border: none; }
+      .table-wrap { max-height: none; overflow: visible; border: none; }
+      th { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <section id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="logo-mark">VE</div>
+        <div>
+          <span>Sistema Escolar</span>
+          <h1>Votação Escolar</h1>
+        </div>
+      </div>
+      <p>Área reservada para professores e administração. Entre com seu usuário e senha cadastrados.</p>
+
+      <label for="loginUsuario">Usuário</label>
+      <input id="loginUsuario" placeholder="Digite seu usuário" autocomplete="username" autocapitalize="none" />
+
+      <label for="loginSenha">Senha</label>
+      <input id="loginSenha" type="password" placeholder="Digite sua senha" autocomplete="current-password" />
+
+      <button id="btnLogin" style="margin-top:16px" type="button">Acessar sistema</button>
+      <div id="loginStatus" class="status"></div>
+
+      <div class="login-help">
+        A senha inicial não aparece na tela por segurança. O administrador pode cadastrar professores, importar alunos e acompanhar os relatórios.
+      </div>
+    </div>
+  </section>
+
+  <section id="app" class="hidden">
+    <header>
+      <div class="header-content">
+        <div>
+          <span class="eyebrow">Painel de acompanhamento escolar</span>
+          <h1>Sistema de Votação Escolar</h1>
+          <p>Professor vota por turma. Administrador gerencia alunos, professores, critérios e relatórios.</p>
+        </div>
+        <div class="header-badge">Acesso restrito</div>
+      </div>
+    </header>
+
+    <div class="topbar no-print">
+      <div>
+        Logado como: <strong id="usuarioLogado">-</strong>
+        <span class="pill" id="perfilLogado">-</span>
+      </div>
+      <button id="btnLogout" class="danger" type="button">Sair</button>
+    </div>
+
+    <main>
+      <div class="grid">
+        <!-- DASHBOARD DO PROFESSOR -->
+        <section id="professorDashboard" class="card span-12 hidden">
+          <h2>Área do Professor</h2>
+          <div class="row">
+            <div>
+              <label>Votação</label>
+              <input value="Avaliação do perfil do aluno" disabled />
+            </div>
+            <div>
+              <label for="profTurma">Turma que vai votar</label>
+              <select id="profTurma">
+                <option value="">Selecione a turma</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="notice" style="margin-top:12px">
+            As notas são salvas automaticamente quando você altera uma opção. Também existe o botão <b>Salvar turma</b> no final.
+          </div>
+
+          <p class="small" id="profCriteriosTexto" style="margin-top:12px"></p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr id="profHeaderRow">
+                  <th>Aluno</th>
+                  <th>Observação</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="profVotacaoBody">
+                <tr><td colspan="3" class="center small">Escolha uma turma para votar.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="footer-actions no-print">
+            <button id="btnSalvarTurma" type="button">Salvar turma</button>
+            <button id="btnRecarregarVotos" class="secondary" type="button">Recarregar notas salvas</button>
+          </div>
+          <div id="profStatus" class="status"></div>
+        </section>
+
+        <!-- ADMIN: DASHBOARD -->
+        <section id="adminDashboard" class="card span-12 hidden">
+          <h2>Dashboard do administrador</h2>
+          <div class="notice">
+            Aqui você acompanha rapidamente alunos cadastrados, professores cadastrados, votos realizados e pendências.
+          </div>
+
+          <div class="dash-grid">
+            <div class="dash-card">
+              <div class="label">Alunos cadastrados</div>
+              <div class="number" id="dashTotalAlunos">0</div>
+            </div>
+            <div class="dash-card">
+              <div class="label">Professores cadastrados</div>
+              <div class="number" id="dashTotalProfessores">0</div>
+            </div>
+            <div class="dash-card">
+              <div class="label">Votos salvos</div>
+              <div class="number" id="dashTotalVotos">0</div>
+            </div>
+            <div class="dash-card">
+              <div class="label">Critérios ativos</div>
+              <div class="number" id="dashTotalCriterios">0</div>
+            </div>
+          </div>
+
+          <div class="grid" style="margin-top:14px">
+            <div class="span-6">
+              <div class="chart-box">
+                <h3>Alunos votados e não votados</h3>
+                <div id="graficoAlunosVotados"></div>
+              </div>
+            </div>
+            <div class="span-6">
+              <div class="chart-box">
+                <h3>Professores que votaram e não votaram</h3>
+                <div id="graficoProfessoresVotaram"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-box">
+            <h3>Resumo por turma</h3>
+            <div id="graficoTurmas"></div>
+          </div>
+        </section>
+
+        <!-- ADMIN: PROFESSORES -->
+        <section id="adminProfessores" class="card span-12 hidden">
+          <h2>Administrador: professores</h2>
+          <div class="row">
+            <div>
+              <label for="cadNomeProf">Nome do professor</label>
+              <input id="cadNomeProf" placeholder="Ex.: Maria Silva" />
+            </div>
+            <div>
+              <label for="cadUsuarioProf">Usuário</label>
+              <input id="cadUsuarioProf" placeholder="Ex.: maria.historia" />
+            </div>
+            <div>
+              <label for="cadSenhaProf">Senha</label>
+              <input id="cadSenhaProf" placeholder="Ex.: 123456" />
+            </div>
+            <div>
+              <label for="cadDisciplinaProf">Disciplina</label>
+              <input id="cadDisciplinaProf" placeholder="Ex.: História" />
+            </div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button id="btnAddProfessor" type="button">Cadastrar professor</button>
+            <button id="btnBackup" class="secondary" type="button">Baixar backup geral</button>
+            <label class="light" style="padding: 10px; border-radius: 10px; border:1px solid var(--line); cursor:pointer; text-align:center; font-weight:700;">
+              Importar backup geral
+              <input id="backupFile" type="file" accept=".json" style="display:none" />
+            </label>
+          </div>
+          <div id="adminProfStatus" class="status"></div>
+
+          <div class="table-wrap" style="max-height:260px">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>Usuário</th>
+                  <th>Disciplina</th>
+                  <th>Perfil</th>
+                  <th>Ação</th>
+                </tr>
+              </thead>
+              <tbody id="professoresBody"></tbody>
+            </table>
+          </div>
+
+          <h3>Importar professores pelo Excel</h3>
+          <div class="notice">
+            Envie uma lista de professores em Excel. A senha padrão será <b>1234</b>. 
+            Se a planilha tiver coluna <b>Disciplina</b>, ela também será importada.
+          </div>
+          <div class="row" style="margin-top:10px">
+            <div>
+              <label for="excelProfessoresFile">Arquivo Excel com professores</label>
+              <input id="excelProfessoresFile" type="file" accept=".xlsx,.xls" />
+            </div>
+            <div>
+              <button id="btnModeloProfessores" class="secondary" type="button">Baixar modelo CSV</button>
+            </div>
+          </div>
+          <p class="small">
+            Formato aceito: coluna <b>Nome</b> ou <b>Professor</b>. Opcional: <b>Usuário</b>, <b>Disciplina</b> e <b>Senha</b>. 
+            Se não tiver usuário, o sistema cria automaticamente. Se não tiver senha, usa <b>1234</b>.
+          </p>
+        </section>
+
+        <!-- ADMIN: CRITERIOS -->
+        <section id="adminCriterios" class="card span-12 hidden">
+          <h2>Administrador: critérios de avaliação</h2>
+          <div class="notice">
+            O administrador pode criar novos critérios e remover critérios antigos. Os professores vão votar usando os critérios que estiverem ativos aqui.
+            A pontuação continua: <b>Bom = 10</b>, <b>Regular = 5</b>, <b>Ruim = 0</b>.
+          </div>
+
+          <div class="row" style="margin-top:12px">
+            <div>
+              <label for="novoCriterio">Novo critério</label>
+              <input id="novoCriterio" placeholder="Ex.: Cuida do material escolar" />
+            </div>
+            <div>
+              <button id="btnAddCriterio" type="button">Adicionar critério</button>
+            </div>
+          </div>
+          <div id="criterioStatus" class="status"></div>
+
+          <div class="table-wrap" style="max-height:260px">
+            <table>
+              <thead>
+                <tr>
+                  <th>Critério</th>
+                  <th>Uso</th>
+                  <th>Ação</th>
+                </tr>
+              </thead>
+              <tbody id="criteriosBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ADMIN: ALUNOS -->
+        <section id="adminGestao" class="card span-12 hidden">
+          <h2>Administrador: alunos e turmas</h2>
+          <div class="warnbox">
+            O administrador cadastra alunos, importa Excel, adiciona aluno que faltou na planilha e remove alunos da lista.
+          </div>
+
+          <div class="grid" style="margin-top:14px">
+            <div class="span-6">
+              <h3>Importar lista do Excel</h3>
+              <p class="small">Aceita uma aba por turma ou uma aba única com colunas <b>Turma</b> e <b>Nome/Aluno</b>.</p>
+              <label for="excelFile">Arquivo Excel</label>
+              <input id="excelFile" type="file" accept=".xlsx,.xls" />
+              <div class="row" style="margin-top:10px">
+                <button id="btnExemplo" class="secondary" type="button">Carregar exemplo</button>
+                <button id="btnLimparAlunos" class="danger" type="button">Limpar alunos</button>
+              </div>
+              <div id="importStatus" class="status"></div>
+            </div>
+
+            <div class="span-6">
+              <h3>Adicionar aluno manualmente</h3>
+              <p class="small">Use quando um aluno não veio na planilha.</p>
+              <div class="row">
+                <div>
+                  <label for="manualTurma">Turma</label>
+                  <input id="manualTurma" placeholder="Ex.: 1º Ano A" list="listaTurmas" />
+                  <datalist id="listaTurmas"></datalist>
+                </div>
+                <div>
+                  <label for="manualAluno">Nome do aluno</label>
+                  <input id="manualAluno" placeholder="Digite o nome completo" />
+                </div>
+              </div>
+              <button id="btnAddAluno" style="margin-top:10px" type="button">Adicionar aluno</button>
+              <div id="manualStatus" class="status"></div>
+            </div>
+          </div>
+
+          <h3>Renomear turma cadastrada</h3>
+          <p class="small">Use esta opção para corrigir ou alterar o nome de uma turma já cadastrada. Exemplo: mudar “1 Ano A” para “1º Ano A”.</p>
+          <div class="row">
+            <div>
+              <label for="turmaRenomearAtual">Turma atual</label>
+              <select id="turmaRenomearAtual">
+                <option value="">Selecione a turma</option>
+              </select>
+            </div>
+            <div>
+              <label for="turmaRenomearNova">Novo nome da turma</label>
+              <input id="turmaRenomearNova" placeholder="Ex.: 1º Ano A" />
+            </div>
+            <div>
+              <button id="btnRenomearTurma" type="button">Alterar nome da turma</button>
+            </div>
+          </div>
+          <div id="renomearTurmaStatus" class="status"></div>
+
+          <h3>Lista de alunos cadastrados</h3>
+          <div class="row">
+            <div>
+              <label for="adminTurmaFiltro">Filtrar turma</label>
+              <select id="adminTurmaFiltro">
+                <option value="">Todas as turmas</option>
+              </select>
+            </div>
+            <div>
+              <label for="adminBuscaAluno">Buscar aluno</label>
+              <input id="adminBuscaAluno" placeholder="Digite parte do nome" />
+            </div>
+            <div>
+              <span class="pill" id="totalAlunos">0 alunos</span>
+              <span class="pill" id="totalTurmas">0 turmas</span>
+              <span class="pill" id="totalVotos">0 votos salvos</span>
+              <span class="pill" id="totalCriterios">0 critérios</span>
+            </div>
+          </div>
+
+          <div class="table-wrap" style="max-height:420px">
+            <table>
+              <thead>
+                <tr>
+                  <th>Turma</th>
+                  <th>Aluno</th>
+                  <th>Votos vinculados</th>
+                  <th>Ação</th>
+                </tr>
+              </thead>
+              <tbody id="alunosAdminBody">
+                <tr><td colspan="4" class="center small">Nenhum aluno cadastrado.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ADMIN: RELATORIO -->
+        <section id="adminRelatorio" class="card span-12 hidden">
+          <h2>Relatório do administrador</h2>
+          <div class="row no-print">
+            <div>
+              <label for="relatorioTurma">Turma</label>
+              <select id="relatorioTurma">
+                <option value="">Todas as turmas</option>
+              </select>
+            </div>
+            <div>
+              <button id="btnGerarRelatorio" type="button">Gerar relatório</button>
+            </div>
+            <div>
+              <button id="btnExportRelatorio" class="secondary" type="button">Exportar relatório CSV</button>
+            </div>
+            <div>
+              <button id="btnExportVotos" class="secondary" type="button">Exportar votos CSV</button>
+            </div>
+            <div>
+              <button id="btnPrint" class="light" type="button">Imprimir relatório</button>
+            </div>
+          </div>
+
+          <div id="resumoRelatorio" class="notice" style="margin-top:12px">
+            Gere o relatório para visualizar a média da turma e a nota final de cada aluno.
+          </div>
+
+          <div class="table-wrap" style="max-height:60vh">
+            <table>
+              <thead>
+                <tr id="relatorioHeaderRow">
+                  <th>Turma</th>
+                  <th>Aluno</th>
+                  <th>Professores que votaram</th>
+                  <th>Média final</th>
+                  <th>Resultado</th>
+                </tr>
+              </thead>
+              <tbody id="relatorioBody">
+                <tr><td colspan="5" class="center small">Nenhum relatório gerado.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </section>
+
+  <script>
+    const STORAGE_KEY = "sistemaVotacaoEscolarCriteriosEditaveisV1";
+    const SESSION_KEY = "sessaoSistemaVotacaoEscolarCriteriosEditaveisV1";
+
+    function criteriosPadrao() {
+      return [
+        { id: "frequente", label: "Frequente" },
+        { id: "responsavel", label: "Responsável" },
+        { id: "respeitaProfessor", label: "Respeita o professor" },
+        { id: "respeitaColegas", label: "Respeita os colegas" },
+        { id: "participaAtividades", label: "Participa/Faz atividades" },
+      ];
+    }
+
+    let state = loadState();
+    let currentUser = loadSession();
+    let ultimoRelatorio = [];
+
+    function defaultState() {
+      return {
+        usuarios: [
+          { id: "admin", nome: "Administrador", usuario: "admin", senha: "1234", perfil: "admin", disciplina: "Coordenação" }
+        ],
+        criterios: criteriosPadrao(),
+        alunos: [],
+        votos: []
+      };
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+
+      try {
+        const data = JSON.parse(raw);
+        const padrao = defaultState();
+
+        if (!Array.isArray(data.usuarios)) data.usuarios = padrao.usuarios;
+        if (!data.usuarios.some(u => u.usuario === "admin")) data.usuarios.unshift(padrao.usuarios[0]);
+        if (!Array.isArray(data.criterios) || data.criterios.length === 0) data.criterios = padrao.criterios;
+
+        data.criterios = data.criterios
+          .filter(c => c && c.id && c.label)
+          .map(c => ({ id: String(c.id), label: String(c.label) }));
+
+        if (data.criterios.length === 0) data.criterios = padrao.criterios;
+
+        return {
+          usuarios: data.usuarios,
+          criterios: data.criterios,
+          alunos: Array.isArray(data.alunos) ? data.alunos : [],
+          votos: Array.isArray(data.votos) ? data.votos : []
+        };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      atualizarContadores();
+    }
+
+    function loadSession() {
+      try {
+        const raw = sessionStorage.getItem(SESSION_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveSession(user) {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(user));
+    }
+
+    function normalizar(txt) {
+      return String(txt || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase();
+    }
+
+    function slug(txt) {
+      return normalizar(txt).replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function safeArg(str) {
+      return String(str).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
+
+    function mostrarStatus(id, msg, erro=false) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.toggle("error", erro);
+      if (msg) {
+        setTimeout(() => {
+          if (el.textContent === msg) el.textContent = "";
+        }, 4500);
+      }
+    }
+
+    function login() {
+      const usuario = document.getElementById("loginUsuario").value.trim();
+      const senha = document.getElementById("loginSenha").value.trim();
+
+      if (!usuario || !senha) {
+        mostrarStatus("loginStatus", "Preencha usuário e senha para entrar.", true);
+        return;
+      }
+
+      const found = state.usuarios.find(u => normalizar(u.usuario) === normalizar(usuario) && String(u.senha || "").trim() === senha);
+
+      if (!found) {
+        mostrarStatus("loginStatus", "Usuário ou senha incorretos. Confira se digitou corretamente.", true);
+        return;
+      }
+
+      currentUser = {
+        id: found.id,
+        nome: found.nome,
+        usuario: found.usuario,
+        perfil: found.perfil,
+        disciplina: found.disciplina || ""
+      };
+
+      saveSession(currentUser);
+      abrirSistema();
+    }
+
+    function logout() {
+      sessionStorage.removeItem(SESSION_KEY);
+      currentUser = null;
+      document.getElementById("app").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+      document.getElementById("loginSenha").value = "";
+    }
+
+    function abrirSistema() {
+      if (!currentUser) return;
+
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("app").classList.remove("hidden");
+      document.getElementById("usuarioLogado").textContent = `${currentUser.nome} (${currentUser.usuario})`;
+      document.getElementById("perfilLogado").textContent = currentUser.perfil === "admin" ? "Administrador" : "Professor";
+
+      const isAdmin = currentUser.perfil === "admin";
+      document.getElementById("professorDashboard").classList.toggle("hidden", isAdmin);
+      document.getElementById("adminDashboard").classList.toggle("hidden", !isAdmin);
+      document.getElementById("adminProfessores").classList.toggle("hidden", !isAdmin);
+      document.getElementById("adminCriterios").classList.toggle("hidden", !isAdmin);
+      document.getElementById("adminGestao").classList.toggle("hidden", !isAdmin);
+      document.getElementById("adminRelatorio").classList.toggle("hidden", !isAdmin);
+
+      preencherTurmas();
+      renderProfessores();
+      renderCriterios();
+      renderAlunosAdmin();
+      renderCabecalhoProfessor();
+      renderVotacaoProfessor();
+      gerarRelatorio(false);
+      atualizarContadores();
+    }
+
+
+    function gerarUsuarioProfessor(nome) {
+      const partes = normalizar(nome).split(/\s+/).filter(Boolean);
+      let base = partes.length >= 2 ? `${partes[0]}.${partes[partes.length - 1]}` : (partes[0] || "professor");
+      base = base.replace(/[^a-z0-9.]+/g, "");
+      if (!base) base = "professor";
+
+      let usuario = base;
+      let contador = 2;
+      while (state.usuarios.some(u => u.usuario === usuario)) {
+        usuario = `${base}${contador}`;
+        contador++;
+      }
+      return usuario;
+    }
+
+    function detectarColunaFlex(headers, possibilidades) {
+      const norm = headers.map(h => normalizar(h));
+      for (const termo of possibilidades) {
+        const termoNorm = normalizar(termo);
+        const idx = norm.findIndex(h => h === termoNorm || h.includes(termoNorm));
+        if (idx >= 0) return headers[idx];
+      }
+      return null;
+    }
+
+    function parseProfessoresWorkbook(workbook) {
+      const professores = [];
+
+      for (const sheetName of workbook.SheetNames) {
+        const sheet = workbook.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+
+        if (rows.length) {
+          const headers = Object.keys(rows[0]);
+          const nomeCol = detectarColunaFlex(headers, ["nome", "professor", "docente"]);
+          const usuarioCol = detectarColunaFlex(headers, ["usuario", "usuário", "login"]);
+          const disciplinaCol = detectarColunaFlex(headers, ["disciplina", "componente", "area", "área"]);
+          const senhaCol = detectarColunaFlex(headers, ["senha"]);
+
+          if (nomeCol) {
+            for (const row of rows) {
+              const nome = String(row[nomeCol] || "").trim();
+              if (!nome || ["nome", "professor", "docente"].includes(normalizar(nome))) continue;
+              professores.push({
+                nome,
+                usuario: usuarioCol ? String(row[usuarioCol] || "").trim() : "",
+                disciplina: disciplinaCol ? String(row[disciplinaCol] || "").trim() : "",
+                senha: senhaCol ? String(row[senhaCol] || "").trim() : ""
+              });
+            }
+            continue;
+          }
+        }
+
+        const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+        for (const linha of matrix) {
+          const valor = String(linha.find(c => String(c).trim()) || "").trim();
+          if (valor && !["nome", "professor", "docente"].includes(normalizar(valor))) {
+            professores.push({ nome: valor, usuario: "", disciplina: "", senha: "" });
+          }
+        }
+      }
+
+      return professores;
+    }
+
+    function importarProfessores(professoresNovos) {
+      let adicionados = 0;
+      let repetidos = 0;
+
+      for (const prof of professoresNovos) {
+        const nome = String(prof.nome || "").trim();
+        if (!nome) continue;
+
+        let usuario = String(prof.usuario || "").trim();
+        const disciplina = String(prof.disciplina || "").trim();
+        const senha = String(prof.senha || "").trim() || "1234";
+
+        if (!usuario) usuario = gerarUsuarioProfessor(nome);
+        usuario = slug(usuario).replace(/-/g, ".") || gerarUsuarioProfessor(nome);
+
+        if (state.usuarios.some(u => u.usuario === usuario || normalizar(u.nome) === normalizar(nome))) {
+          repetidos++;
+          continue;
+        }
+
+        state.usuarios.push({
+          id: "prof_" + Date.now() + "_" + Math.floor(Math.random() * 100000),
+          nome,
+          usuario,
+          senha,
+          disciplina,
+          perfil: "professor"
+        });
+        adicionados++;
+      }
+
+      saveState();
+      renderProfessores();
+      mostrarStatus("adminProfStatus", `${adicionados} professor(es) importado(s). ${repetidos} repetido(s) ignorado(s). Senha padrão usada: 1234.`);
+    }
+
+    function baixarModeloProfessores() {
+      const linhas = [
+        ["Nome", "Usuario", "Disciplina", "Senha"],
+        ["Maria Silva", "maria.silva", "História", "1234"],
+        ["João Santos", "joao.santos", "Matemática", "1234"]
+      ];
+      const csv = linhas.map(r => r.map(csvEscape).join(";")).join("\n");
+      baixarArquivo("\ufeff" + csv, "modelo_professores.csv", "text/csv;charset=utf-8;");
+    }
+
+    function cadastrarProfessor() {
+      const nome = document.getElementById("cadNomeProf").value.trim();
+      const usuario = document.getElementById("cadUsuarioProf").value.trim();
+      const senha = document.getElementById("cadSenhaProf").value.trim();
+      const disciplina = document.getElementById("cadDisciplinaProf").value.trim();
+
+      if (!nome || !usuario || !senha) {
+        mostrarStatus("adminProfStatus", "Preencha nome, usuário e senha.", true);
+        return;
+      }
+
+      if (state.usuarios.some(u => u.usuario === usuario)) {
+        mostrarStatus("adminProfStatus", "Esse usuário já está cadastrado.", true);
+        return;
+      }
+
+      state.usuarios.push({
+        id: "prof_" + Date.now(),
+        nome,
+        usuario,
+        senha,
+        disciplina,
+        perfil: "professor"
+      });
+
+      saveState();
+      document.getElementById("cadNomeProf").value = "";
+      document.getElementById("cadUsuarioProf").value = "";
+      document.getElementById("cadSenhaProf").value = "";
+      document.getElementById("cadDisciplinaProf").value = "";
+
+      renderProfessores();
+      mostrarStatus("adminProfStatus", "Professor cadastrado com sucesso.");
+    }
+
+    function removerProfessor(id) {
+      if (id === "admin") {
+        mostrarStatus("adminProfStatus", "O administrador não pode ser removido.", true);
+        return;
+      }
+
+      if (!confirm("Remover este professor? Os votos já salvos continuarão no relatório.")) return;
+
+      state.usuarios = state.usuarios.filter(u => u.id !== id);
+      saveState();
+      renderProfessores();
+      mostrarStatus("adminProfStatus", "Professor removido.");
+    }
+
+    function renderProfessores() {
+      const tbody = document.getElementById("professoresBody");
+      if (!tbody) return;
+
+      tbody.innerHTML = state.usuarios.map(u => `
+        <tr>
+          <td>${escapeHtml(u.nome)}</td>
+          <td>${escapeHtml(u.usuario)}</td>
+          <td>${escapeHtml(u.disciplina || "-")}</td>
+          <td>${u.perfil === "admin" ? "Administrador" : "Professor"}</td>
+          <td>${u.id === "admin" ? '<span class="small">fixo</span>' : `<button class="mini danger" type="button" onclick="removerProfessor('${safeArg(u.id)}')">Remover</button>`}</td>
+        </tr>
+      `).join("");
+    }
+
+    function adicionarCriterio() {
+      const input = document.getElementById("novoCriterio");
+      const label = input.value.trim();
+
+      if (!label) {
+        mostrarStatus("criterioStatus", "Digite o nome do critério.", true);
+        return;
+      }
+
+      if (state.criterios.some(c => normalizar(c.label) === normalizar(label))) {
+        mostrarStatus("criterioStatus", "Esse critério já existe.", true);
+        return;
+      }
+
+      const baseId = slug(label) || "criterio";
+      let id = baseId;
+      let i = 2;
+      while (state.criterios.some(c => c.id === id)) {
+        id = `${baseId}_${i}`;
+        i++;
+      }
+
+      state.criterios.push({ id, label });
+      saveState();
+      input.value = "";
+
+      renderCriterios();
+      renderCabecalhoProfessor();
+      renderVotacaoProfessor();
+      gerarRelatorio(false);
+
+      mostrarStatus("criterioStatus", "Critério adicionado.");
+    }
+
+    function removerCriterio(id) {
+      if (state.criterios.length <= 1) {
+        mostrarStatus("criterioStatus", "É necessário manter pelo menos um critério.", true);
+        return;
+      }
+
+      const criterio = state.criterios.find(c => c.id === id);
+      if (!criterio) return;
+
+      if (!confirm(`Remover o critério "${criterio.label}"? As notas já salvas nesse critério também serão removidas.`)) return;
+
+      state.criterios = state.criterios.filter(c => c.id !== id);
+      for (const voto of state.votos) {
+        if (voto.notas && Object.prototype.hasOwnProperty.call(voto.notas, id)) {
+          delete voto.notas[id];
+        }
+      }
+
+      saveState();
+      renderCriterios();
+      renderCabecalhoProfessor();
+      renderVotacaoProfessor();
+      gerarRelatorio(false);
+
+      mostrarStatus("criterioStatus", "Critério removido.");
+    }
+
+    function renderCriterios() {
+      const tbody = document.getElementById("criteriosBody");
+      if (!tbody) return;
+
+      tbody.innerHTML = state.criterios.map(c => {
+        const usos = state.votos.filter(v => v.notas && Object.prototype.hasOwnProperty.call(v.notas, c.id)).length;
+        return `
+          <tr>
+            <td><b>${escapeHtml(c.label)}</b></td>
+            <td>${usos} voto(s)</td>
+            <td><button class="mini danger" type="button" onclick="removerCriterio('${safeArg(c.id)}')">Remover</button></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function detectarColuna(headers, possibilidades) {
+      const norm = headers.map(h => normalizar(h));
+      for (const termo of possibilidades) {
+        const idx = norm.findIndex(h => h === termo || h.includes(termo));
+        if (idx >= 0) return headers[idx];
+      }
+      return null;
+    }
+
+    function parseWorkbook(workbook) {
+      const alunos = [];
+
+      for (const sheetName of workbook.SheetNames) {
+        const sheet = workbook.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+
+        if (rows.length) {
+          const headers = Object.keys(rows[0]);
+          const nomeCol = detectarColuna(headers, ["nome", "aluno", "estudante", "discente"]);
+          const turmaCol = detectarColuna(headers, ["turma", "serie", "série", "classe"]);
+
+          if (nomeCol) {
+            for (const row of rows) {
+              const nome = String(row[nomeCol] || "").trim();
+              const turma = turmaCol ? String(row[turmaCol] || "").trim() : sheetName;
+              if (nome && !["nome", "aluno", "estudante"].includes(normalizar(nome))) {
+                alunos.push({ nome, turma: turma || sheetName });
+              }
+            }
+            continue;
+          }
+        }
+
+        const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+        for (const linha of matrix) {
+          const valor = String(linha.find(c => String(c).trim()) || "").trim();
+          if (valor && !["nome", "aluno", "estudante"].includes(normalizar(valor))) {
+            alunos.push({ nome: valor, turma: sheetName });
+          }
+        }
+      }
+
+      return alunos;
+    }
+
+    function idAluno(nome, turma) {
+      return `${slug(turma)}__${slug(nome)}`;
+    }
+
+    function adicionarAluno(nome, turma) {
+      nome = String(nome || "").trim();
+      turma = String(turma || "").trim();
+
+      if (!nome || !turma) return { ok: false, msg: "Preencha turma e nome do aluno." };
+
+      const id = idAluno(nome, turma);
+      if (state.alunos.some(a => a.id === id)) {
+        return { ok: false, msg: "Esse aluno já está cadastrado nessa turma." };
+      }
+
+      state.alunos.push({ id, nome, turma });
+      ordenarAlunos();
+      saveState();
+      preencherTurmas();
+      renderAlunosAdmin();
+      renderVotacaoProfessor();
+      gerarRelatorio(false);
+      return { ok: true, msg: "Aluno adicionado." };
+    }
+
+    function importarAlunos(alunosNovos) {
+      let adicionados = 0;
+      let repetidos = 0;
+
+      for (const aluno of alunosNovos) {
+        const res = adicionarAluno(aluno.nome, aluno.turma);
+        if (res.ok) adicionados++;
+        else repetidos++;
+      }
+
+      preencherTurmas();
+      renderAlunosAdmin();
+      renderVotacaoProfessor();
+      gerarRelatorio(false);
+      mostrarStatus("importStatus", `${adicionados} aluno(s) importados. ${repetidos} repetido(s) ignorado(s).`);
+    }
+
+    function ordenarAlunos() {
+      state.alunos.sort((a,b) => {
+        const turma = a.turma.localeCompare(b.turma, "pt-BR");
+        return turma || a.nome.localeCompare(b.nome, "pt-BR");
+      });
+    }
+
+    function removerAluno(alunoId) {
+      const aluno = state.alunos.find(a => a.id === alunoId);
+      if (!aluno) return;
+
+      const votos = state.votos.filter(v => v.alunoId === alunoId).length;
+      const msg = votos > 0
+        ? `Remover ${aluno.nome}? Também serão removidos ${votos} voto(s) vinculados a esse aluno.`
+        : `Remover ${aluno.nome}?`;
+
+      if (!confirm(msg)) return;
+
+      state.alunos = state.alunos.filter(a => a.id !== alunoId);
+      state.votos = state.votos.filter(v => v.alunoId !== alunoId);
+      saveState();
+      preencherTurmas();
+      renderAlunosAdmin();
+      renderVotacaoProfessor();
+      gerarRelatorio(false);
+      mostrarStatus("manualStatus", "Aluno removido da lista.");
+    }
+
+    function preencherTurmas() {
+      const turmas = [...new Set(state.alunos.map(a => a.turma))].sort((a,b) => a.localeCompare(b, "pt-BR"));
+
+      const selects = ["profTurma", "adminTurmaFiltro", "relatorioTurma", "turmaRenomearAtual"];
+      for (const id of selects) {
+        const select = document.getElementById(id);
+        if (!select) continue;
+        const valorAtual = select.value;
+        const textoInicial = id === "profTurma" ? "Selecione a turma" : "Todas as turmas";
+        select.innerHTML = `<option value="">${textoInicial}</option>` + turmas.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+        if (turmas.includes(valorAtual)) select.value = valorAtual;
+      }
+
+      const datalist = document.getElementById("listaTurmas");
+      if (datalist) {
+        datalist.innerHTML = turmas.map(t => `<option value="${escapeHtml(t)}"></option>`).join("");
+      }
+    }
+
+
+    function renomearTurma() {
+      const turmaAtual = document.getElementById("turmaRenomearAtual").value;
+      const novaTurma = document.getElementById("turmaRenomearNova").value.trim();
+
+      if (!turmaAtual) {
+        mostrarStatus("renomearTurmaStatus", "Selecione a turma atual.", true);
+        return;
+      }
+
+      if (!novaTurma) {
+        mostrarStatus("renomearTurmaStatus", "Digite o novo nome da turma.", true);
+        return;
+      }
+
+      if (normalizar(turmaAtual) === normalizar(novaTurma)) {
+        mostrarStatus("renomearTurmaStatus", "O novo nome é igual ao nome atual.", true);
+        return;
+      }
+
+      const jaExiste = state.alunos.some(a => normalizar(a.turma) === normalizar(novaTurma));
+      if (jaExiste) {
+        if (!confirm("Já existe uma turma com esse nome. Deseja juntar os alunos nessa turma?")) return;
+      }
+
+      let alunosAlterados = 0;
+      const idMap = new Map();
+
+      for (const aluno of state.alunos) {
+        if (aluno.turma === turmaAtual) {
+          const idAntigo = aluno.id;
+          aluno.turma = novaTurma;
+          aluno.id = idAluno(aluno.nome, novaTurma);
+          idMap.set(idAntigo, aluno.id);
+          alunosAlterados++;
+        }
+      }
+
+      for (const voto of state.votos) {
+        if (idMap.has(voto.alunoId)) {
+          voto.alunoId = idMap.get(voto.alunoId);
+          voto.turma = novaTurma;
+          voto.key = `${voto.professorId}|${voto.alunoId}`;
+        } else if (voto.turma === turmaAtual) {
+          voto.turma = novaTurma;
+        }
+      }
+
+      const alunosUnicos = new Map();
+      for (const aluno of state.alunos) {
+        alunosUnicos.set(aluno.id, aluno);
+      }
+      state.alunos = Array.from(alunosUnicos.values());
+
+      const votosUnicos = new Map();
+      for (const voto of state.votos) {
+        votosUnicos.set(voto.key, voto);
+      }
+      state.votos = Array.from(votosUnicos.values());
+
+      ordenarAlunos();
+      saveState();
+      preencherTurmas();
+      renderAlunosAdmin();
+      renderVotacaoProfessor();
+      gerarRelatorio(false);
+
+      document.getElementById("turmaRenomearNova").value = "";
+      mostrarStatus("renomearTurmaStatus", `${alunosAlterados} aluno(s) foram movidos para a turma "${novaTurma}".`);
+    }
+
+    function renderAlunosAdmin() {
+      const tbody = document.getElementById("alunosAdminBody");
+      if (!tbody) return;
+
+      const turmaFiltro = document.getElementById("adminTurmaFiltro")?.value || "";
+      const busca = normalizar(document.getElementById("adminBuscaAluno")?.value || "");
+
+      let alunos = state.alunos.filter(a => !turmaFiltro || a.turma === turmaFiltro);
+      if (busca) alunos = alunos.filter(a => normalizar(a.nome).includes(busca));
+
+      if (!alunos.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="center small">Nenhum aluno encontrado.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = alunos.map(a => {
+        const votos = state.votos.filter(v => v.alunoId === a.id).length;
+        return `
+          <tr>
+            <td>${escapeHtml(a.turma)}</td>
+            <td><b>${escapeHtml(a.nome)}</b></td>
+            <td>${votos}</td>
+            <td><button class="mini danger" type="button" onclick="removerAluno('${safeArg(a.id)}')">Remover</button></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function votoKey(alunoId) {
+      return `${currentUser.id}|${alunoId}`;
+    }
+
+    function getVotoProfessor(alunoId) {
+      if (!currentUser) return null;
+      return state.votos.find(v => v.key === votoKey(alunoId)) || null;
+    }
+
+    function notaOptions(value="") {
+      const opts = [
+        ["", "Selecione"],
+        ["10", "Bom - 10"],
+        ["5", "Regular - 5"],
+        ["0", "Ruim - 0"]
+      ];
+
+      return opts.map(([v, label]) => `<option value="${v}" ${String(value) === v ? "selected" : ""}>${label}</option>`).join("");
+    }
+
+    function renderCabecalhoProfessor() {
+      const header = document.getElementById("profHeaderRow");
+      const texto = document.getElementById("profCriteriosTexto");
+
+      if (texto) {
+        const lista = state.criterios.map(c => `<b>${escapeHtml(c.label)}</b>`).join(", ");
+        texto.innerHTML = `Critérios ativos: ${lista}. Pontuação: <b>Bom = 10</b>, <b>Regular = 5</b>, <b>Ruim = 0</b>.`;
+      }
+
+      if (!header) return;
+      header.innerHTML = `
+        <th>Aluno</th>
+        ${state.criterios.map(c => `<th>${escapeHtml(c.label)}</th>`).join("")}
+        <th>Observação</th>
+        <th>Status</th>
+      `;
+    }
+
+    function renderVotacaoProfessor() {
+      const tbody = document.getElementById("profVotacaoBody");
+      if (!tbody || !currentUser || currentUser.perfil === "admin") return;
+
+      renderCabecalhoProfessor();
+
+      const turma = document.getElementById("profTurma").value;
+      const colspan = state.criterios.length + 3;
+
+      if (!turma) {
+        tbody.innerHTML = `<tr><td colspan="${colspan}" class="center small">Escolha uma turma para votar.</td></tr>`;
+        return;
+      }
+
+      const alunos = state.alunos.filter(a => a.turma === turma);
+      if (!alunos.length) {
+        tbody.innerHTML = `<tr><td colspan="${colspan}" class="center small">Nenhum aluno cadastrado nesta turma.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = alunos.map(aluno => {
+        const voto = getVotoProfessor(aluno.id) || { notas: {}, observacao: "" };
+        const status = voto.key ? "Salvo" : "Pendente";
+        const selects = state.criterios.map(c => {
+          const valor = voto.notas?.[c.id] ?? "";
+          return `<td><select data-aluno-id="${escapeHtml(aluno.id)}" data-criterio="${escapeHtml(c.id)}">${notaOptions(valor)}</select></td>`;
+        }).join("");
+
+        return `
+          <tr data-row-aluno="${escapeHtml(aluno.id)}">
+            <td><b>${escapeHtml(aluno.nome)}</b></td>
+            ${selects}
+            <td><textarea data-aluno-id="${escapeHtml(aluno.id)}" data-observacao="1" placeholder="Opcional">${escapeHtml(voto.observacao || "")}</textarea></td>
+            <td><span id="status_${escapeHtml(aluno.id)}" class="saved">${status}</span></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function lerNotasDaLinha(alunoId) {
+      const notas = {};
+      for (const c of state.criterios) {
+        const el = document.querySelector(`select[data-aluno-id="${CSS.escape(alunoId)}"][data-criterio="${CSS.escape(c.id)}"]`);
+        notas[c.id] = el ? el.value : "";
+      }
+      const obs = document.querySelector(`textarea[data-aluno-id="${CSS.escape(alunoId)}"][data-observacao="1"]`);
+      return { notas, observacao: obs ? obs.value.trim() : "" };
+    }
+
+    function salvarVotoAluno(alunoId, silencioso=false) {
+      if (!currentUser || currentUser.perfil === "admin") return;
+
+      const aluno = state.alunos.find(a => a.id === alunoId);
+      if (!aluno) return;
+
+      const { notas, observacao } = lerNotasDaLinha(alunoId);
+      const key = votoKey(alunoId);
+
+      const registro = {
+        key,
+        alunoId,
+        alunoNome: aluno.nome,
+        turma: aluno.turma,
+        professorId: currentUser.id,
+        professor: currentUser.nome,
+        usuarioProfessor: currentUser.usuario,
+        disciplina: currentUser.disciplina || "",
+        notas,
+        observacao,
+        dataHora: new Date().toISOString()
+      };
+
+      const idx = state.votos.findIndex(v => v.key === key);
+      if (idx >= 0) state.votos[idx] = registro;
+      else state.votos.push(registro);
+
+      saveState();
+
+      const status = document.getElementById(`status_${alunoId}`);
+      if (status) status.textContent = "Salvo";
+
+      if (!silencioso) mostrarStatus("profStatus", `Notas de ${aluno.nome} salvas.`);
+    }
+
+    function salvarTurmaProfessor() {
+      const rows = document.querySelectorAll("#profVotacaoBody tr[data-row-aluno]");
+      if (!rows.length) {
+        mostrarStatus("profStatus", "Escolha uma turma com alunos para salvar.", true);
+        return;
+      }
+
+      rows.forEach(row => salvarVotoAluno(row.dataset.rowAluno, true));
+      mostrarStatus("profStatus", `${rows.length} aluno(s) salvos nesta turma.`);
+    }
+
+
+    function renderBar(containerId, itens) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+
+      if (!itens.length) {
+        el.innerHTML = '<p class="small">Sem dados para exibir.</p>';
+        return;
+      }
+
+      const max = Math.max(...itens.map(i => i.valor), 1);
+      el.innerHTML = itens.map(i => {
+        const pct = Math.round((i.valor / max) * 100);
+        const cls = i.classe || "";
+        return `
+          <div class="bar-row">
+            <div><b>${escapeHtml(i.nome)}</b></div>
+            <div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div>
+            <div class="bar-value">${i.valor}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function atualizarDashboard() {
+      const isAdmin = currentUser && currentUser.perfil === "admin";
+      if (!isAdmin) return;
+
+      const criteriosAtivos = Array.isArray(state.criterios) ? state.criterios.length : 5;
+      const professores = state.usuarios.filter(u => u.perfil === "professor");
+      const alunosComVotoSet = new Set(state.votos.map(v => v.alunoId));
+      const professoresComVotoSet = new Set(state.votos.map(v => v.professorId));
+
+      const alunosVotados = state.alunos.filter(a => alunosComVotoSet.has(a.id)).length;
+      const alunosNaoVotados = Math.max(state.alunos.length - alunosVotados, 0);
+      const professoresVotaram = professores.filter(p => professoresComVotoSet.has(p.id)).length;
+      const professoresNaoVotaram = Math.max(professores.length - professoresVotaram, 0);
+
+      const setText = (id, valor) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = valor;
+      };
+
+      setText("dashTotalAlunos", state.alunos.length);
+      setText("dashTotalProfessores", professores.length);
+      setText("dashTotalVotos", state.votos.length);
+      setText("dashTotalCriterios", criteriosAtivos);
+
+      renderBar("graficoAlunosVotados", [
+        { nome: "Alunos com voto", valor: alunosVotados },
+        { nome: "Alunos sem voto", valor: alunosNaoVotados, classe: "bad" }
+      ]);
+
+      renderBar("graficoProfessoresVotaram", [
+        { nome: "Professores que votaram", valor: professoresVotaram },
+        { nome: "Professores sem voto", valor: professoresNaoVotaram, classe: "warn" }
+      ]);
+
+      const turmas = [...new Set(state.alunos.map(a => a.turma))].sort((a,b) => a.localeCompare(b, "pt-BR"));
+      const graficoTurmas = document.getElementById("graficoTurmas");
+      if (!graficoTurmas) return;
+
+      if (!turmas.length) {
+        graficoTurmas.innerHTML = '<p class="small">Nenhuma turma cadastrada.</p>';
+        return;
+      }
+
+      graficoTurmas.innerHTML = turmas.map(turma => {
+        const alunosTurma = state.alunos.filter(a => a.turma === turma);
+        const votados = alunosTurma.filter(a => alunosComVotoSet.has(a.id)).length;
+        const pct = alunosTurma.length ? Math.round((votados / alunosTurma.length) * 100) : 0;
+        return `
+          <div class="bar-row">
+            <div><b>${escapeHtml(turma)}</b><br><span class="small">${votados}/${alunosTurma.length} aluno(s) com voto</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+            <div class="bar-value">${pct}%</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function calcularRelatorio() {
+      const turmaFiltro = document.getElementById("relatorioTurma")?.value || "";
+      const alunos = state.alunos.filter(a => !turmaFiltro || a.turma === turmaFiltro);
+      const linhas = [];
+
+      for (const aluno of alunos) {
+        const votosAluno = state.votos.filter(v => v.alunoId === aluno.id);
+        const professores = new Set(votosAluno.map(v => v.professorId));
+        const medias = {};
+        let somaFinal = 0;
+        let qtdFinal = 0;
+
+        for (const c of state.criterios) {
+          let soma = 0;
+          let qtd = 0;
+
+          for (const voto of votosAluno) {
+            const valor = voto.notas?.[c.id];
+            if (valor !== "" && valor !== undefined && valor !== null) {
+              soma += Number(valor);
+              qtd++;
+            }
+          }
+
+          const media = qtd ? soma / qtd : null;
+          medias[c.id] = media;
+
+          if (media !== null) {
+            somaFinal += media;
+            qtdFinal++;
+          }
+        }
+
+        const mediaFinal = qtdFinal ? somaFinal / qtdFinal : null;
+
+        linhas.push({
+          turma: aluno.turma,
+          alunoNome: aluno.nome,
+          professores: professores.size,
+          medias,
+          mediaFinal,
+          resultado: classificar(mediaFinal)
+        });
+      }
+
+      return linhas.sort((a,b) => {
+        const turma = a.turma.localeCompare(b.turma, "pt-BR");
+        return turma || a.alunoNome.localeCompare(b.alunoNome, "pt-BR");
+      });
+    }
+
+    function gerarRelatorio(mostrar=true) {
+      const tbody = document.getElementById("relatorioBody");
+      const resumo = document.getElementById("resumoRelatorio");
+      const header = document.getElementById("relatorioHeaderRow");
+      if (!tbody || !resumo || !header) return;
+
+      header.innerHTML = `
+        <th>Turma</th>
+        <th>Aluno</th>
+        <th>Professores que votaram</th>
+        ${state.criterios.map(c => `<th>${escapeHtml(c.label)}</th>`).join("")}
+        <th>Média final</th>
+        <th>Resultado</th>
+      `;
+
+      ultimoRelatorio = calcularRelatorio();
+      const colspan = state.criterios.length + 5;
+
+      if (!ultimoRelatorio.length) {
+        tbody.innerHTML = `<tr><td colspan="${colspan}" class="center small">Nenhum aluno encontrado.</td></tr>`;
+        resumo.innerHTML = "Nenhum dado encontrado para o filtro escolhido.";
+        return;
+      }
+
+      const comNota = ultimoRelatorio.filter(l => l.mediaFinal !== null);
+      const mediaTurma = comNota.length ? comNota.reduce((acc, l) => acc + l.mediaFinal, 0) / comNota.length : null;
+      const turma = document.getElementById("relatorioTurma")?.value || "Todas as turmas";
+
+      resumo.innerHTML = `
+        <b>Turma:</b> ${escapeHtml(turma)}<br>
+        <b>Alunos listados:</b> ${ultimoRelatorio.length}<br>
+        <b>Alunos com voto:</b> ${comNota.length}<br>
+        <b>Votos salvos:</b> ${state.votos.length}<br>
+        <b>Critérios ativos:</b> ${state.criterios.length}<br>
+        <b>Média geral da lista:</b> ${mediaTurma === null ? "Sem dados" : mediaTurma.toFixed(2)}
+      `;
+
+      tbody.innerHTML = ultimoRelatorio.map(l => `
+        <tr>
+          <td>${escapeHtml(l.turma)}</td>
+          <td><b>${escapeHtml(l.alunoNome)}</b></td>
+          <td>${l.professores}</td>
+          ${state.criterios.map(c => `<td>${formatNota(l.medias[c.id])}</td>`).join("")}
+          <td><span class="score">${formatNota(l.mediaFinal)}</span></td>
+          <td class="${classeResultado(l.mediaFinal)}">${escapeHtml(l.resultado)}</td>
+        </tr>
+      `).join("");
+
+      if (mostrar) mostrarStatus("adminProfStatus", "Relatório atualizado.");
+    }
+
+    function formatNota(n) {
+      return n === null || n === undefined ? "-" : Number(n).toFixed(1);
+    }
+
+    function classificar(media) {
+      if (media === null || media === undefined) return "Sem voto";
+      if (media >= 8) return "Bom";
+      if (media >= 5) return "Regular";
+      return "Ruim";
+    }
+
+    function classeResultado(media) {
+      if (media === null || media === undefined) return "";
+      if (media >= 8) return "nota-boa";
+      if (media >= 5) return "nota-reg";
+      return "nota-ruim";
+    }
+
+    function atualizarContadores() {
+      const turmas = new Set(state.alunos.map(a => a.turma));
+      const totalAlunos = document.getElementById("totalAlunos");
+      const totalTurmas = document.getElementById("totalTurmas");
+      const totalVotos = document.getElementById("totalVotos");
+      const totalCriterios = document.getElementById("totalCriterios");
+
+      if (totalAlunos) totalAlunos.textContent = `${state.alunos.length} aluno(s)`;
+      if (totalTurmas) totalTurmas.textContent = `${turmas.size} turma(s)`;
+      if (totalVotos) totalVotos.textContent = `${state.votos.length} voto(s) salvo(s)`;
+      if (totalCriterios) totalCriterios.textContent = `${state.criterios.length} critério(s)`;
+      atualizarDashboard();
+    }
+
+    function traduzNota(v) {
+      if (String(v) === "10") return "Bom - 10";
+      if (String(v) === "5") return "Regular - 5";
+      if (String(v) === "0") return "Ruim - 0";
+      return "Não votado";
+    }
+
+    function csvEscape(value) {
+      const s = String(value ?? "");
+      if (/[;"\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+      return s;
+    }
+
+    function baixarArquivo(conteudo, nome, tipo) {
+      const blob = new Blob([conteudo], { type: tipo });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nome;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportarBackup() {
+      baixarArquivo(JSON.stringify(state, null, 2), "backup_sistema_votacao_escolar.json", "application/json");
+    }
+
+    function importarBackup(file) {
+      const reader = new FileReader();
+
+      reader.onload = e => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!Array.isArray(data.usuarios) || !Array.isArray(data.alunos) || !Array.isArray(data.votos)) {
+            throw new Error("Formato inválido");
+          }
+          if (!Array.isArray(data.criterios) || data.criterios.length === 0) {
+            data.criterios = criteriosPadrao();
+          }
+
+          state = data;
+          if (!state.usuarios.some(u => u.usuario === "admin")) state.usuarios.unshift(defaultState().usuarios[0]);
+          saveState();
+          abrirSistema();
+          mostrarStatus("adminProfStatus", "Backup importado com sucesso.");
+        } catch {
+          mostrarStatus("adminProfStatus", "Não foi possível importar o backup.", true);
+        }
+      };
+
+      reader.readAsText(file);
+    }
+
+    function exportarVotosCSV() {
+      const rows = [
+        ["Aluno", "Turma", "Professor", "Usuário", "Disciplina", ...state.criterios.map(c => c.label), "Observação", "Data/Hora"]
+      ];
+
+      for (const v of state.votos) {
+        rows.push([
+          v.alunoNome,
+          v.turma,
+          v.professor,
+          v.usuarioProfessor,
+          v.disciplina,
+          ...state.criterios.map(c => traduzNota(v.notas?.[c.id])),
+          v.observacao || "",
+          v.dataHora || ""
+        ]);
+      }
+
+      const csv = rows.map(r => r.map(csvEscape).join(";")).join("\n");
+      baixarArquivo("\ufeff" + csv, "votos_professores.csv", "text/csv;charset=utf-8;");
+    }
+
+    function exportarRelatorioCSV() {
+      gerarRelatorio(false);
+
+      const rows = [
+        ["Turma", "Aluno", "Professores que votaram", ...state.criterios.map(c => c.label), "Média final", "Resultado"]
+      ];
+
+      for (const l of ultimoRelatorio) {
+        rows.push([
+          l.turma,
+          l.alunoNome,
+          l.professores,
+          ...state.criterios.map(c => formatNota(l.medias[c.id])),
+          formatNota(l.mediaFinal),
+          l.resultado
+        ]);
+      }
+
+      const csv = rows.map(r => r.map(csvEscape).join(";")).join("\n");
+      baixarArquivo("\ufeff" + csv, "relatorio_turma_alunos.csv", "text/csv;charset=utf-8;");
+    }
+
+    document.getElementById("btnLogin").addEventListener("click", login);
+    document.getElementById("loginSenha").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+    document.getElementById("btnLogout").addEventListener("click", logout);
+
+    document.getElementById("btnAddProfessor").addEventListener("click", cadastrarProfessor);
+    document.getElementById("btnBackup").addEventListener("click", exportarBackup);
+    document.getElementById("backupFile").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (file) importarBackup(file);
+    });
+
+    document.getElementById("btnAddCriterio").addEventListener("click", adicionarCriterio);
+    document.getElementById("novoCriterio").addEventListener("keydown", e => {
+      if (e.key === "Enter") adicionarCriterio();
+    });
+
+
+    document.getElementById("excelProfessoresFile").addEventListener("change", async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      if (typeof XLSX === "undefined") {
+        mostrarStatus("adminProfStatus", "A biblioteca do Excel não carregou. Verifique a internet.", true);
+        return;
+      }
+
+      const data = await file.arrayBuffer();
+      const workbook = XLSX.read(data, { type: "array" });
+      const professores = parseProfessoresWorkbook(workbook);
+
+      if (!professores.length) {
+        mostrarStatus("adminProfStatus", "Não encontrei professores. Use coluna Nome ou Professor.", true);
+        return;
+      }
+
+      importarProfessores(professores);
+      e.target.value = "";
+    });
+
+    document.getElementById("btnModeloProfessores").addEventListener("click", baixarModeloProfessores);
+
+    document.getElementById("excelFile").addEventListener("change", async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      if (typeof XLSX === "undefined") {
+        mostrarStatus("importStatus", "A biblioteca do Excel não carregou. Verifique a internet.", true);
+        return;
+      }
+
+      const data = await file.arrayBuffer();
+      const workbook = XLSX.read(data, { type: "array" });
+      const alunos = parseWorkbook(workbook);
+
+      if (!alunos.length) {
+        mostrarStatus("importStatus", "Não encontrei alunos. Use coluna Nome/Aluno ou uma aba por turma.", true);
+        return;
+      }
+
+      importarAlunos(alunos);
+    });
+
+    document.getElementById("btnExemplo").addEventListener("click", () => {
+      importarAlunos([
+        { nome: "Ana Clara Santos", turma: "1º Ano A" },
+        { nome: "João Pedro Lima", turma: "1º Ano A" },
+        { nome: "Maria Eduarda Silva", turma: "1º Ano B" },
+        { nome: "Lucas Gabriel Souza", turma: "1º Ano B" },
+        { nome: "Bruna Vitória Oliveira", turma: "2º Ano A" }
+      ]);
+    });
+
+    document.getElementById("btnLimparAlunos").addEventListener("click", () => {
+      if (!confirm("Apagar todos os alunos e votos vinculados?")) return;
+      state.alunos = [];
+      state.votos = [];
+      saveState();
+      preencherTurmas();
+      renderAlunosAdmin();
+      renderVotacaoProfessor();
+      gerarRelatorio(false);
+      mostrarStatus("importStatus", "Alunos e votos apagados.");
+    });
+
+    document.getElementById("btnAddAluno").addEventListener("click", () => {
+      const turma = document.getElementById("manualTurma").value;
+      const nome = document.getElementById("manualAluno").value;
+      const res = adicionarAluno(nome, turma);
+
+      mostrarStatus("manualStatus", res.msg, !res.ok);
+
+      if (res.ok) {
+        document.getElementById("manualAluno").value = "";
+      }
+    });
+
+    document.getElementById("btnRenomearTurma").addEventListener("click", renomearTurma);
+    document.getElementById("adminTurmaFiltro").addEventListener("change", renderAlunosAdmin);
+    document.getElementById("adminBuscaAluno").addEventListener("input", renderAlunosAdmin);
+
+    document.getElementById("profTurma").addEventListener("change", renderVotacaoProfessor);
+    document.getElementById("btnSalvarTurma").addEventListener("click", salvarTurmaProfessor);
+    document.getElementById("btnRecarregarVotos").addEventListener("click", () => {
+      renderVotacaoProfessor();
+      mostrarStatus("profStatus", "Notas salvas recarregadas.");
+    });
+
+    document.getElementById("profVotacaoBody").addEventListener("change", e => {
+      const alvo = e.target;
+      const alunoId = alvo.dataset.alunoId;
+      if (alunoId) salvarVotoAluno(alunoId, true);
+    });
+
+    document.getElementById("profVotacaoBody").addEventListener("blur", e => {
+      const alvo = e.target;
+      const alunoId = alvo.dataset.alunoId;
+      if (alunoId) salvarVotoAluno(alunoId, true);
+    }, true);
+
+    document.getElementById("btnGerarRelatorio").addEventListener("click", () => gerarRelatorio(true));
+    document.getElementById("relatorioTurma").addEventListener("change", () => gerarRelatorio(false));
+    document.getElementById("btnExportRelatorio").addEventListener("click", exportarRelatorioCSV);
+    document.getElementById("btnExportVotos").addEventListener("click", exportarVotosCSV);
+    document.getElementById("btnPrint").addEventListener("click", () => window.print());
+
+    saveState();
+    if (currentUser) abrirSistema();
+  </script>
+</body>
+</html>
